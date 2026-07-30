@@ -1,0 +1,126 @@
+plugins {
+    id 'java'
+    id 'java-library'
+    id 'maven-publish' // 为了产生pom.xml文件
+    id 'signing'
+}
+
+group = 'io.github.guwan'
+version = '0.1.0'
+// 编译版本和编码配置
+sourceCompatibility = 21
+
+repositories {
+    mavenCentral()
+}
+
+
+ext {
+    versions = [
+            persistenceApi: '3.2.0',
+            agicSupport: '0.1.0',
+            lombok: '1.18.24'
+    ]
+}
+
+
+dependencies {
+    compileOnly "jakarta.persistence:jakarta.persistence-api:${versions.persistenceApi}"
+    compileOnly "io.github.guwan:agicSupport:${versions.agicSupport}"
+    compileOnly "org.projectlombok:lombok:${versions.lombok}"
+
+    annotationProcessor "org.projectlombok:${versions.lombok}"
+}
+
+// 打包sourcesJar任务
+tasks.register('sourcesJar', Jar) {
+    dependsOn classes
+    archiveClassifier = 'sources'
+    from sourceSets.main.allSource
+}
+
+// 打包javadocJar任务
+tasks.register('javadocJar', Jar) {
+    dependsOn javadoc
+    archiveClassifier = 'javadoc'
+    from javadoc.destinationDir
+}
+
+// 解决javadoc打包乱码
+javadoc {
+    options {
+        encoding "UTF-8"
+        charSet 'UTF-8'
+        author true
+        version true
+        title "hea-common"
+    }
+}
+publishing {
+    // 发布
+    publications {
+        mavenJava(MavenPublication) {
+            //指定group/artifact/version信息
+            groupId project.group
+            artifactId project.name
+            version project.version
+            // components.java jar包
+            // components.web war包
+            from components.java
+
+            // 增加 sourcesJar、javadocJar 任务
+            artifact sourcesJar
+            artifact javadocJar
+            pom {
+                // 构件名称
+                // 区别于artifactId，可以理解为artifactName
+                name = 'hea-common'
+                // 构件描述
+                description = '为医院应急程序添加通用代码支持'
+                // 构件主页
+                url = 'https://github.com/guwan/hea-common'
+                // 许可证名称和地址
+                licenses {
+                    license {
+                        name = 'MIT License'
+                        url = 'https://mit-license.org/'
+                    }
+                }
+                // 开发者信息
+                developers {
+                    developer {
+                        name = 'luwenwu'
+                        email = 'wu6789@qq.com'
+                    }
+                }
+                // 版本控制仓库地址
+                scm {
+                    url = 'https://github.com/guwan/hea-common'
+                    connection = 'scm:git:https://github.com/guwan/hea-common.git'
+                    developerConnection = 'scm:git:https://github.com/guwan/hea-common.git'
+                }
+            }
+        }
+    }
+    // 定义发布到哪里
+    repositories {
+        maven {
+            name = "center"
+            if (project.version.toString().endsWith("-SNAPSHOT")) {
+                url = "https://s01.oss.sonatype.org/content/repositories/snapshots"
+            } else {
+                url = "https://s01.oss.sonatype.org/service/local/staging/deploy/maven2/"
+            }
+            credentials {
+                // 这里就是之前在issues.sonatype.org注册的账号
+                username = ossrhUsername
+                password = ossrhPassword
+            }
+        }
+    }
+
+}
+
+signing {
+    sign publishing.publications.mavenJava
+}
